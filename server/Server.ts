@@ -1,7 +1,4 @@
-import { serve, ConnInfo} from "https://deno.land/std@0.144.0/http/server.ts";
-// import { serveFile } from 'https://deno.land/std@0.116.0/http/file_server.ts'
-// import  "https://deno.land/x/cliffy@v0.20.1/mod.ts"
-import { serveFile } from "https://deno.land/std@0.144.0/http/file_server.ts";
+import { serveFile } from "@std/http";
 
 import Vector from './Engine/Maths/Vector.ts'
 import { Player } from './Engine/Objects/Player.ts'
@@ -67,10 +64,10 @@ const initplayer = (socketid: string, clientid: string, message: any) => {
 		Engine.Cameras.set(socketid, new Camera(player.position.x, player.position.y, Math.min(Engine.Maps[player.map].width, player.screenWidth), Math.min(Engine.Maps[player.map].height, player.screenHeight), Engine.Maps[player.map].width, Engine.Maps[player.map].height, player.map));
 		Engine.Cameras.get(socketid).follow(player, Math.min(Engine.Maps[player.map].width, player.screenWidth) / 2, Math.min(Engine.Maps[player.map].height, player.screenHeight) / 2);
 		// const playerCam = Engine.Cameras.get(socketid);
-		
+
 		const visiblePlayers = [...Engine.Cameras].filter(([sid, cam]) => cam.map === player.map && sid !== socketid ).map(([sid, cam]) => cam.followed);
 		player.visiblePlayers = visiblePlayers;
-		
+
 		socket.send(JSON.stringify({
 			type: "player.init",
 			data: {
@@ -230,56 +227,56 @@ Engine.loop = () => {
 	}
 }
 
-Engine.start = async (port: number) => {
-	Engine.Game = Game;
-	Game.now = Date.now();
-	Game.then = Game.now;
-	Engine.loop()
-	await serve(async function (req: Request) {
-		const upgrade = req.headers.get("upgrade") || "";
-		const accessURL = new URL(req.url)
-		if (upgrade !== "" && upgrade.toLowerCase() === "websocket") {
-			console.log('\nUpgrade WS')
-			const { socket, response } = Deno.upgradeWebSocket(req);
-			handleWs(socket, Engine)
-			return response
-		} 
-		// console.log(accessURL.pathname)
-			if (accessURL.pathname === '/') {
-					const file = `<!DOCTYPE html>
-					<html lang="en">
-						<head>
-							<meta charset="UTF-8">
-							<meta http-equiv="X-UA-Compatible" content="IE=edge">
-							<meta name="viewport" content="width=device-width, initial-scale=1.0">
-							<title>ChunkNorris Engine 1.0</title>
-							<link rel="stylesheet" href="assets/css/style.min.css">
-						</head>
-						<body>
-							<div class="gui">
-								<div class="status"></div>
-								<div class="inv"></div>
-								<div class="combat"></div>
-							</div>
-							<div class="frame resimg" id='gameCanvas'></div>
-							<script type="module" src="assets/js/App.js"></script>
-						</body>
-					</html>`
-					const headers = new Headers();
-					headers!.set('Content-Type', 'text/html; charset=UTF-8')
-					headers!.set('Cache-Control', 'no-cache')
-					return new Response(file, { headers , status: 200})
+	Engine.start = async (port: number) => {
+		Engine.Game = Game;
+		Game.now = Date.now();
+		Game.then = Game.now;
+		Engine.loop()
+		Deno.serve({ port: 8080, hostname: "0.0.0.0" }, async function (req: Request) {
+			const upgrade = req.headers.get("upgrade") || "";
+			const accessURL = new URL(req.url)
+			if (upgrade !== "" && upgrade.toLowerCase() === "websocket") {
+				console.log('\nUpgrade WS')
+				const { socket, response } = Deno.upgradeWebSocket(req);
+				handleWs(socket, Engine)
+				return response
 			}
-				const filepath =  accessURL.pathname
-				const requestpath = `./server/${filepath}`
-				try {
-					const file = await serveFile(req, requestpath)
-					file.headers.set('Cache-Control', 'no-cache')
-					return file
-
-				} catch (e) {
-					return new Response("Error 404", { status: 404 })
+			// console.log(accessURL.pathname)
+				if (accessURL.pathname === '/') {
+						const file = `<!DOCTYPE html>
+						<html lang="en">
+							<head>
+								<meta charset="UTF-8">
+								<meta http-equiv="X-UA-Compatible" content="IE=edge">
+								<meta name="viewport" content="width=device-width, initial-scale=1.0">
+								<title>ChunkNorris Engine 1.0</title>
+								<link rel="stylesheet" href="assets/css/style.min.css">
+							</head>
+							<body>
+								<div class="gui">
+									<div class="status"></div>
+									<div class="inv"></div>
+									<div class="combat"></div>
+								</div>
+								<div class="frame resimg" id='gameCanvas'></div>
+								<script type="module" src="assets/js/App.js"></script>
+							</body>
+						</html>`
+						const headers = new Headers();
+						headers.set('Content-Type', 'text/html; charset=UTF-8')
+						headers.set('Cache-Control', 'no-cache')
+						return new Response(file, { headers , status: 200})
 				}
-		}, {port:8080}).catch(console.error)
-}
+					const filepath =  accessURL.pathname
+					const requestpath = `./server/${filepath}`
+					try {
+						const file = await serveFile(req, requestpath)
+						file.headers.set('Cache-Control', 'no-cache')
+						return file
+
+					} catch (e) {
+						return new Response("Error 404", { status: 404 })
+					}
+		})
+	}
 export default Engine;

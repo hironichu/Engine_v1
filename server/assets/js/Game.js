@@ -4,7 +4,7 @@ export const Game = {
 	Players: new Map(),
 	Maps: new Map(),
 	Props: new Map(),
-	Walls: new Map(), // Walls 
+	Walls: new Map(), // Walls
 	Houses: new Map(), // Houses are not in the game, but are used to store the data
 	Entities: new Map(), //NPCs, Items, etc.
 	DrawnObjects: new Set(),
@@ -115,7 +115,7 @@ Game.loop = function() {
 	Game.animationframe = window.requestAnimationFrame(() => {
 		Game.loop(Engine);
 	})
-	
+
 	Game.now = performance.now();
 	Game.delta = Game.now - Game.then;
 	Game.deltaTime = Game.delta / 1000;
@@ -154,7 +154,7 @@ Game.newOnlinePlayer = function(player) {
 
 }
 
-Game.start = async function(LocalPlayer, PlayersObject, Engine) { 
+Game.start = async function(LocalPlayer, PlayersObject, Engine) {
 	if (!LocalPlayer) throw new Error('No LocalPlayer provided');
 	if (!Engine) throw new Error('No Engine provided');
 	console.log(`Game loading [Engine V${Engine.version}] in map ${LocalPlayer.map}`)
@@ -169,7 +169,9 @@ Game.start = async function(LocalPlayer, PlayersObject, Engine) {
 	Game.then = Game.now;
 	Game.currentmap = Game.Maps.get('default')
 
-	if (PlayersObject.length > 0) Promise.all(PlayersObject.forEach(player => Game.newOnlinePlayer(player)))
+	if (PlayersObject && PlayersObject.length > 0) {
+		PlayersObject.forEach(player => Game.newOnlinePlayer(player));
+	}
 	Game.Players.set(LocalPlayer.id, new Engine.Player({
 		id: `${Date.now()}::${LocalPlayer.sid}::${LocalPlayer.name}`,
 		uuid: LocalPlayer.id,
@@ -199,7 +201,7 @@ Game.start = async function(LocalPlayer, PlayersObject, Engine) {
 		if (typeof Engine.keybinds[KeyPressed] !== 'undefined') {
 			const key = Engine.keybinds[KeyPressed]
 			//Check if the key in history is the same as the current key and if the time is longer than 100ms
-			
+
 			if (!Game.self.movements.inputs.has(key)) {
 				// Game.self.movements.inputs.set(key, time)
 			// } else {
@@ -260,4 +262,3 @@ Game.start = async function(LocalPlayer, PlayersObject, Engine) {
 	}, {passive: false, capture: true})
 	Game.loop()
 }
-

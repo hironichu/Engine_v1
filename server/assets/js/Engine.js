@@ -150,13 +150,13 @@ const Engine = {
 								Engine.Game.Players.get(message.data.id).update(message.data.data);
 							}
 						break;
-						default: 
+						default:
 							//
 						break;
 					}
 					break;
-				case 'player.meet': 
-				
+				case 'player.meet':
+
 					break;
 				case 'player.disconnect':
 					console.info(`Player offline [${Math.round(performance.now() - window.loadedtime)}ms]`);
